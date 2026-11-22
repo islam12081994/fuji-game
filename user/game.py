@@ -9,7 +9,9 @@ Le jeu de culture générale.
                          puis il clique sur « Question suivante » (rien ne passe tout seul). Si un joueur sort,
                          la partie est mise en pause jusqu'à son retour.
         room = None   -> partie en solo : l'IA prépare les questions (thème, difficulté, nombre, type de
-                         questions : QCM / réponse libre / les deux, et temps par question)
+                         questions : QCM / réponse libre / les deux, et temps par question). Le solo suit les
+                         MÊMES règles que les rooms : mode paris (avec ou sans pénalité, mise finale), mêmes
+                         points, même GIF de chargement et même compte à rebours de lancement.
 
 Deux types de questions :
   - QCM (4 propositions)            : 100 % si bonne réponse, sinon 0 %
@@ -121,7 +123,7 @@ def _resultat_final(points: float, total: int) -> None:
 # --------------------------------------------------------------------------- #
 # Correction d'une question (solo)
 # --------------------------------------------------------------------------- #
-def _feedback(q: dict, rec: dict, n: int, total: int) -> None:
+def _feedback(q: dict, rec: dict, n: int, total: int, wm: int = 0) -> None:
     """Correction de la question qui vient d'être terminée (pourcentage + vrai / faux)."""
     st.progress(n / total, text=t("g_question_n", n=n, total=total))
     st.subheader(q["question"])
@@ -129,6 +131,9 @@ def _feedback(q: dict, rec: dict, n: int, total: int) -> None:
     manque = rec["choice"] < 0 and not rec["text"]
     if manque:
         st.write(t("g_missed"))
+    elif wm:                                  # mode paris : mise et points gagnés (ou perdus) sur cette question
+        pts = rooms.answer_points(wm, n == total, rec.get("wager"), rec["score"])
+        st.write(t("g_wager_gain", w=rec.get("wager") or 0, pts=f"{pts:+.1f}".removesuffix(".0")))
 
     if q.get("kind") == "open":
         if not manque:
@@ -298,12 +303,14 @@ def _choisir_mise(cle: str, valeur: int) -> None:
     st.session_state[cle] = valeur
 
 
-def _grille_mises(room: dict, user_id: int, idx: int, cle: str, choisie) -> None:
+def _grille_mises(room: dict, user_id: int, idx: int, cle: str, choisie, options=None, utilisees=None) -> None:
     """Grille des mises 1..N-1 : une mise déjà utilisée dans la partie est désactivée (elle ne sert qu'une fois)."""
     st.markdown(f"**{t('g_wager_h')}**")
     st.caption(t("g_wager_help_pen") if room["wager_level"] == 2 else t("g_wager_help"))
-    options = rooms.wager_options(room, user_id, idx)
-    utilisees = rooms.used_wagers(room["id"], user_id)
+    if options is None:
+        options = rooms.wager_options(room, user_id, idx)
+    if utilisees is None:
+        utilisees = rooms.used_wagers(room["id"], user_id)
     for debut in range(0, len(options), 5):
         colonnes = st.columns(5)
         for col, v in zip(colonnes, options[debut:debut + 5]):
@@ -314,13 +321,15 @@ def _grille_mises(room: dict, user_id: int, idx: int, cle: str, choisie) -> None
         st.info(t("g_choose_wager"))
 
 
-def _mise_finale(room: dict, user_id: int, idx: int, points: float, cle: str) -> None:
+def _mise_finale(room: dict, user_id: int, idx: int, points: float, cle: str, options=None) -> None:
     """Question finale : on mise AVANT de voir la question. Si la réponse est fausse, la mise est PERDUE."""
     st.subheader(t("g_final_title"))
     st.caption(t("g_final_help"))
     st.markdown(f"**{t('g_current_score', s=_fmt(points))}**")
     colonnes = st.columns(3)
-    for col, v in zip(colonnes, rooms.wager_options(room, user_id, idx)):
+    if options is None:
+        options = rooms.wager_options(room, user_id, idx)
+    for col, v in zip(colonnes, options):
         col.button(str(v), key=f"wgf_{room['id']}_{idx}_{v}", use_container_width=True,
                    on_click=_choisir_mise, args=(cle, v))
 
@@ -550,7 +559,44 @@ def _reset_solo() -> None:
 
 def _blanc(answers: dict, q: dict) -> None:
     """Pas de réponse à temps : 0 %."""
-    answers[q["id"]] = {"choice": -1, "text": "", "comment": "", "score": 0}
+    answers[q["id"]] = {"choice": -1, "text": "", "comment": "", "score": 0, "wager": None}
+
+
+def _solo_points(solo: dict) -> float:
+    """Points du solo, avec les MÊMES règles que les rooms (rooms.answer_points) :
+    sans paris = pourcentage / 100 par question ; avec paris = mise x pourcentage / 100, la mise est perdue si la
+    réponse est fausse (pénalité ou question finale)."""
+    questions, answers, wm = solo["questions"], solo["answers"], solo.get("wager_level", 0)
+    total = len(questions)
+    return sum(rooms.answer_points(wm, i == total - 1, answers[q["id"]].get("wager"), answers[q["id"]]["score"])
+               for i, q in enumerate(questions) if q["id"] in answers)
+
+
+def _solo_mises_utilisees(solo: dict) -> set:
+    """Mises déjà utilisées (hors question finale) : elles sont désactivées, comme en room."""
+    questions, answers = solo["questions"], solo["answers"]
+    total = len(questions)
+    return {answers[q["id"]]["wager"] for i, q in enumerate(questions)
+            if i < total - 1 and q["id"] in answers and answers[q["id"]].get("wager") is not None}
+
+
+def _solo_mises(solo: dict, idx: int, points: float) -> list[int]:
+    """Mises possibles (mêmes règles que rooms.wager_options) : 1..N-1, ou 0 / S / 2xS à la question finale."""
+    total = len(solo["questions"])
+    if idx >= total - 1:
+        base = max(10, int(round(points)))
+        return [0, base, 2 * base]
+    return list(range(1, total))
+
+
+@st.fragment(run_every=1)
+def _solo_countdown(jusqua: float) -> None:
+    """Grand compte à rebours de lancement du solo (comme en room) ; recharge la page à la fin."""
+    restant = jusqua - time.time()
+    if restant <= 0:
+        st.rerun()
+    st.markdown(f'<div style="text-align:center;font-size:7rem;font-weight:800;line-height:1.1;'
+                f'color:#F0CF8A">{max(1, math.ceil(restant))}</div>', unsafe_allow_html=True)
 
 
 def _play_solo(user: dict) -> None:
@@ -561,23 +607,38 @@ def _play_solo(user: dict) -> None:
 
     questions, answers = solo["questions"], solo["answers"]
     limite = solo.get("time", 0)                             # secondes par question (0 = sans limite)
+    wm = solo.get("wager_level", 0)                          # 0 sans paris, 1 paris, 2 paris + pénalité
     cle = "game_last_solo"
     total = len(questions)
+    points = _solo_points(solo)
+
+    # compte à rebours de lancement : « La partie commence dans... » (le chrono de la 1re question démarre après)
+    if solo.get("countdown_until", 0) > time.time():
+        st.markdown(f'<h2 style="text-align:center;margin-top:2rem">{html.escape(t("g_starting_in"))}</h2>',
+                    unsafe_allow_html=True)
+        show_gif(380)                                        # le GIF reste affiché pendant tout le compte à rebours
+        _solo_countdown(solo["countdown_until"])
+        return
+
     dernier = st.session_state.get(cle)
     en_attente = next((q for q in questions if q["id"] not in answers), None)
-    st.caption(t("g_score", score=_fmt(_points(questions, answers)), total=total))
+    st.caption(t("g_points", points=_fmt(points)) if wm else t("g_score", score=_fmt(points), total=total))
 
     # 1) la question qu'on vient de terminer : correction + bouton « suivante » (rien ne passe tout seul)
     if dernier is not None and dernier in answers:
         q = next(q for q in questions if q["id"] == dernier)
-        _feedback(q, answers[dernier], questions.index(q) + 1, total)
+        _feedback(q, answers[dernier], questions.index(q) + 1, total, wm)
         st.button(t("g_next") if en_attente else t("g_see_results"), key="btn_game_next",
                   type="primary", on_click=_clear, args=(cle,))
         return
 
     # 2) plus de question : écran de fin
     if en_attente is None:
-        _resultat_final(_points(questions, answers), total)
+        if wm:
+            st.success(t("g_finished"))
+            st.subheader(t("g_your_points", points=_fmt(points)))
+        else:
+            _resultat_final(points, total)
         st.button(t("g_solo_new"), key="btn_solo_new", type="primary", on_click=_reset_solo)
         _recap(questions, answers)
         return
@@ -585,16 +646,34 @@ def _play_solo(user: dict) -> None:
     # 3) la question en cours, avec son temps
     q = en_attente
     n = questions.index(q) + 1
+    idx = n - 1
+    final = bool(wm) and n == total                          # question finale du mode paris
+    run = solo.get("run", 0)
     debut = solo.setdefault("started", {}).setdefault(q["id"], time.time())
     if limite and time.time() >= debut + limite:             # temps écoulé : 0 %, on affiche la correction
         _blanc(answers, q)
         st.session_state[cle] = q["id"]
         st.rerun()
 
+    cle_mise = f"wager_solo_{run}_{q['id']}"
+    mise = st.session_state.get(cle_mise) if wm else None
+    salle = {"id": "solo", "wager_level": wm}                # « room » fictive : sert seulement aux clés et au texte
+
     if limite:
         _solo_timer(debut, limite)
-    st.progress((n - 1) / total, text=t("g_question_n", n=n, total=total))
+    st.progress(idx / total, text=t("g_question_n", n=n, total=total))
+
+    if final and mise is None:                               # la question reste cachée jusqu'à la mise finale
+        _mise_finale(salle, 0, idx, points, cle_mise, options=_solo_mises(solo, idx, points))
+        return
+
     st.subheader(q["question"])
+    if wm and not final:
+        _grille_mises(salle, 0, idx, cle_mise, mise, options=_solo_mises(solo, idx, points),
+                      utilisees=_solo_mises_utilisees(solo))
+    elif final:
+        st.info(t("g_final_bet", w=mise))
+    bloque = bool(wm) and mise is None                       # il faut d'abord choisir sa mise
 
     def enregistrer(valeur) -> None:
         clic = time.time()
@@ -603,18 +682,19 @@ def _play_solo(user: dict) -> None:
         elif q["kind"] == "open":
             with st.spinner(t("g_open_grading")):
                 pct, com = grading.grade(q["question"], q["reference"], valeur, ia_language())
-            answers[q["id"]] = {"choice": -1, "text": valeur, "comment": com, "score": pct}
+            answers[q["id"]] = {"choice": -1, "text": valeur, "comment": com, "score": pct, "wager": mise}
         else:
             answers[q["id"]] = {"choice": valeur, "text": "", "comment": "",
-                                "score": 100 if valeur == q["answer"] else 0}
+                                "score": 100 if valeur == q["answer"] else 0, "wager": mise}
         st.session_state[cle] = q["id"]
         st.rerun()
 
     if q["kind"] == "open":
         st.caption(t("g_open_free"))
-        with st.form(f"form_open_solo_{q['id']}"):
-            texte = st.text_area(t("g_open_label"), max_chars=300, height=100, key=f"open_solo_{q['id']}")
-            envoye = st.form_submit_button(t("g_open_submit"), type="primary")
+        with st.form(f"form_open_solo_{run}_{q['id']}"):
+            texte = st.text_area(t("g_open_label"), max_chars=300, height=100, key=f"open_solo_{run}_{q['id']}",
+                                 disabled=bloque)
+            envoye = st.form_submit_button(t("g_open_submit"), type="primary", disabled=bloque)
         if envoye:
             if texte.strip():
                 enregistrer(texte.strip())
@@ -623,7 +703,8 @@ def _play_solo(user: dict) -> None:
     else:
         st.caption(t("g_choose"))
         for j, texte in enumerate(q["choices"]):
-            if st.button(f"{LETTRES[j]}.  {texte}", key=f"ans_solo_{q['id']}_{j}", use_container_width=True):
+            if st.button(f"{LETTRES[j]}.  {texte}", key=f"ans_solo_{run}_{q['id']}_{j}", use_container_width=True,
+                         disabled=bloque):
                 enregistrer(j)
 
 
@@ -646,20 +727,33 @@ def _solo_setup() -> None:
         nb = st.slider(t("g_solo_count"), rooms.MIN_QUESTIONS, 15, 10)
         sans_limite = st.checkbox(t("solo_no_limit"), value=False)
         temps = st.slider(t("solo_time"), rooms.MIN_TIME, rooms.MAX_TIME, rooms.DEFAULT_TIME, step=5)
+        # même choix de type de jeu qu'à la création d'une room
+        paris = st.checkbox(t("wager_label"), value=True, help=t("wager_help"))
+        penalite = st.checkbox(t("wager_penalty_label"), value=True, help=t("wager_penalty_help"))
         envoye = st.form_submit_button(t("g_solo_start"))
 
     if envoye:
-        try:
+        generees, erreur = None, None
+        chargement = st.empty()
+        with chargement.container():                 # GIF de chargement pendant que l'IA prépare les questions
+            show_gif(380)
             with st.spinner(t("g_solo_generating")):
-                generees = questions_ai.generate_mixed(theme, nb, niveau, types, langue=ia_language())
-        except Exception as e:                       # clé manquante, réseau, réponse invalide...
-            st.error(t("ai_error", error=e))
+                try:
+                    generees = questions_ai.generate_mixed(theme, nb, niveau, types, langue=ia_language())
+                except Exception as e:               # clé manquante, réseau, réponse invalide...
+                    erreur = e
+        chargement.empty()
+        if erreur is not None:
+            st.error(t("ai_error", error=erreur))
             return
         st.session_state["solo"] = {
             "questions": [{"id": i, **q} for i, q in enumerate(generees)],
             "answers": {},
             "time": 0 if sans_limite else temps,
             "started": {},
+            "wager_level": (2 if penalite else 1) if paris else 0,      # comme rooms.wager_mode
+            "run": time.time_ns(),                                       # identifie la partie (clés des widgets)
+            "countdown_until": time.time() + rooms.COUNTDOWN_SECONDS,   # compte à rebours de lancement
         }
         st.session_state["game_last_solo"] = None
         st.rerun()

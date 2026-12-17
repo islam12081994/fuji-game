@@ -23,6 +23,7 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 
 from authentifications import get_avatar, set_avatar
 from i18n import t
+from themes import avatar_presets, theme_avatar_ids, ui_text
 
 # id : (emoji, couleur 1, couleur 2)
 PRESETS = {
@@ -42,6 +43,10 @@ PRESETS = {
     "etoile": ("⭐", "#c9a063", "#5a4119"),
 }
 
+# avatars des thèmes (4 par pays, d'après le PDF) : « japon_1 »... Ils sont ajoutés aux avatars d'origine.
+_THEME_AVATARS = avatar_presets()
+PRESETS.update(_THEME_AVATARS)
+
 MAX_BYTES = 2 * 1024 * 1024          # taille maximale du fichier envoyé
 MAX_PIXELS = 25_000_000              # protège contre les images géantes
 SIZE = 128                           # l'avatar enregistré fait 128 x 128 pixels
@@ -55,7 +60,7 @@ PHOTO_RE = re.compile(r"^data:image/jpeg;base64,[A-Za-z0-9+/=]{20,}$")
 def avatar_html(avatar, nom: str = "", taille: int = 40) -> str:
     """HTML d'un avatar rond. `avatar` vient de la base ; toute valeur inconnue donne l'avatar par défaut."""
     base = (f"width:{taille}px;height:{taille}px;flex:0 0 {taille}px;border-radius:50%;"
-            f"border:2px solid #F0CF8A;box-sizing:border-box;")
+            f"border:2px solid var(--gold,#F0CF8A);box-sizing:border-box;")
     if isinstance(avatar, str) and PHOTO_RE.match(avatar):
         return f'<img src="{avatar}" alt="" style="{base}object-fit:cover;display:block">'
     if isinstance(avatar, str) and avatar.startswith("preset:") and avatar[7:] in PRESETS:
@@ -118,7 +123,11 @@ def avatar_picker(user: dict) -> None:
 
     # 1) avatars prêts à l'emploi
     st.write(t("av_choose"))
-    ids = list(PRESETS)
+    ids_theme = [p for p in theme_avatar_ids(user) if p in PRESETS]      # les avatars du thème choisi, en premier
+    if ids_theme:
+        st.caption(ui_text("avatars_first"))
+    # avatars d'origine + avatars du thème choisi (les avatars des autres pays ne sont pas listés : trop nombreux)
+    ids = ids_theme + [p for p in PRESETS if p not in ids_theme and p not in _THEME_AVATARS]
     par_ligne = 7
     for debut in range(0, len(ids), par_ligne):
         colonnes = st.columns(par_ligne)

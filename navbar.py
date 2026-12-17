@@ -2,6 +2,7 @@
 navbar.py
 Thème global (texte clair et bien lisible) + barre de navigation en haut de la page,
 dans la même ambiance que la page de connexion (rouge, or, sanctuaire japonais).
+Toutes les couleurs sont des variables CSS (:root) : themes.py les remplace quand le joueur choisit un thème.
 
 Utilisation (dans main.py, une fois l'utilisateur connecté) :
     from navbar import render_navbar
@@ -15,6 +16,7 @@ from authentifications import get_avatar
 from avatar import avatar_html
 from i18n import language_selector, t
 from interface_auth import logout_button
+from themes import seal_for
 
 ICONS = {"dashboard": "🏯", "profile": "👤", "admin": "🛡️"}
 
@@ -24,16 +26,17 @@ CSS = """
 @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Nunito:wght@400;600;700;800&family=Cairo:wght@400;600;700&display=swap');
 
 :root {
-    --txt: #FFF6E0;
-    --txt-soft: #E6D9BD;
-    --gold: #F0CF8A;
-    --red: #a3121c;
-    --red-bright: #d42a2f;
+    /* Couleurs par défaut = look japonais rouge et or. themes.py les REMPLACE quand le joueur choisit un thème. */
+    --txt: #FFF6E0;  --txt-soft: #E6D9BD;  --gold: #F0CF8A;  --gold2: #c9a063;
+    --red: #a3121c;  --red-bright: #d42a2f;  --red-deep: #86101a;
+    --bg1: #3a0a10;  --bg2: #14090b;  --field: #20100f;  --bar1: #2a0a0f;  --bar2: #170809;
+    --red-rgb: 163,18,28;  --red-bright-rgb: 212,42,47;  --gold-rgb: 240,207,138;  --gold2-rgb: 201,160,99;
+    --red-dark-rgb: 70,0,10;
 }
 
 /* ===================== Page ===================== */
 .stApp {
-    background: radial-gradient(circle at 20% 0%, #4a0d14 0%, #1a0b0d 55%);
+    background: radial-gradient(circle at 20% 0%, var(--bg1) 0%, var(--bg2) 55%);
     font-family: 'Nunito', 'Cairo', 'Segoe UI', sans-serif;
 }
 .stApp, .stApp p, .stApp li { font-size: 1.04rem; }
@@ -44,21 +47,21 @@ h1, h2, h3 { font-family: 'Cinzel', 'Cairo', serif; color: var(--gold) !importan
 
 /* champs de saisie : fond sombre, texte clair, bordure dorée */
 .stTextInput input, .stTextArea textarea, .stNumberInput input {
-    background: #20100f !important; color: var(--txt) !important;
-    border: 1px solid rgba(240,207,138,.55) !important; border-radius: 10px;
+    background: var(--field) !important; color: var(--txt) !important;
+    border: 1px solid rgba(var(--gold-rgb),.55) !important; border-radius: 10px;
 }
 .stTextInput input::placeholder, .stTextArea textarea::placeholder { color: #bfae8b !important; }
 [data-baseweb="select"] > div {
-    background: #20100f !important; border: 1px solid rgba(240,207,138,.55) !important; border-radius: 10px;
+    background: var(--field) !important; border: 1px solid rgba(var(--gold-rgb),.55) !important; border-radius: 10px;
 }
 [data-baseweb="select"] div, [data-baseweb="select"] span { color: var(--txt) !important; }
 
 /* cartes, formulaires, statistiques */
 div[data-testid="stForm"], div[data-testid="stVerticalBlockBorderWrapper"] {
-    background: rgba(0,0,0,.30); border: 1px solid rgba(240,207,138,.35) !important; border-radius: 14px;
+    background: rgba(0,0,0,.30); border: 1px solid rgba(var(--gold-rgb),.35) !important; border-radius: 14px;
 }
 div[data-testid="stMetric"] {
-    background: rgba(0,0,0,.35); border: 1px solid rgba(240,207,138,.35); border-radius: 12px; padding: .8rem 1rem;
+    background: rgba(0,0,0,.35); border: 1px solid rgba(var(--gold-rgb),.35); border-radius: 12px; padding: .8rem 1rem;
 }
 div[data-testid="stMetricLabel"] p { color: var(--txt-soft) !important; }
 div[data-testid="stMetricValue"] { color: var(--gold); }
@@ -71,21 +74,21 @@ div[data-testid="stMetricValue"] { color: var(--gold); }
 /* boutons */
 .stButton button, [data-testid="stFormSubmitButton"] button {
     border-radius: 10px; font-weight: 700; color: var(--txt);
-    border: 1px solid rgba(240,207,138,.6); background: rgba(0,0,0,.45);
+    border: 1px solid rgba(var(--gold-rgb),.6); background: rgba(0,0,0,.45);
 }
 .stButton button:hover, [data-testid="stFormSubmitButton"] button:hover {
-    border-color: var(--gold); background: rgba(163,18,28,.45); color: #fff;
+    border-color: var(--gold); background: rgba(var(--red-rgb),.45); color: #fff;
 }
 .stButton button[kind="primary"], [data-testid="stFormSubmitButton"] button[kind="primary"] {
-    background: linear-gradient(100deg, #86101a, var(--red-bright)); border-color: var(--gold);
+    background: linear-gradient(100deg, var(--red-deep), var(--red-bright)); border-color: var(--gold);
 }
 
 /* ===================== Barre de navigation (en haut) ===================== */
 [data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"], [data-testid="collapsedControl"] { display: none !important; }
 .block-container { padding-top: 4rem !important; max-width: 1300px !important; }
 .st-key-topbar {
-    background: linear-gradient(180deg, #2a0a0f 0%, #170809 100%);
-    border: 1px solid rgba(240,207,138,.35); border-bottom: 2px solid var(--red);
+    background: linear-gradient(180deg, var(--bar1) 0%, var(--bar2) 100%);
+    border: 1px solid rgba(var(--gold-rgb),.35); border-bottom: 2px solid var(--red);
     border-radius: 14px; padding: .55rem 1rem; margin-bottom: 1.4rem;
     box-shadow: 0 6px 24px rgba(0,0,0,.5);
 }
@@ -97,7 +100,7 @@ div[data-testid="stMetricValue"] { color: var(--gold); }
     flex: 0 0 auto; width: 44px; height: 44px; border-radius: 50%;
     display: flex; align-items: center; justify-content: center;
     background: radial-gradient(circle, #111 55%, #2a060b 100%);
-    border: 3px solid var(--red); outline: 1px solid rgba(163,18,28,.6); outline-offset: 2px;
+    border: 3px solid var(--red); outline: 1px solid rgba(var(--red-rgb),.6); outline-offset: 2px;
     font-size: 1.4rem; color: var(--txt); line-height: 1;
 }
 .nav-title { font-family: 'Cinzel', 'Cairo', serif; font-weight: 800; font-size: .85rem;
@@ -113,24 +116,24 @@ div[data-testid="stMetricValue"] { color: var(--gold); }
 .st-key-topbar [data-testid="stRadio"] [role="radiogroup"] { gap: .5rem; flex-wrap: nowrap; justify-content: center; }
 .st-key-topbar [data-testid="stRadioOption"] {
     padding: .5rem .9rem; border-radius: 10px; cursor: pointer;
-    background: rgba(0,0,0,.40); border: 1px solid rgba(240,207,138,.35);
+    background: rgba(0,0,0,.40); border: 1px solid rgba(var(--gold-rgb),.35);
     transition: background .12s ease, border-color .12s ease;
 }
 .st-key-topbar [data-testid="stRadioOption"] > div > div:first-child { display: none; }   /* cache le rond */
 .st-key-topbar [data-testid="stRadioOption"] p { font-size: 1rem; font-weight: 700; color: var(--txt) !important; }
-.st-key-topbar [data-testid="stRadioOption"]:hover { border-color: var(--gold); background: rgba(163,18,28,.35); }
+.st-key-topbar [data-testid="stRadioOption"]:hover { border-color: var(--gold); background: rgba(var(--red-rgb),.35); }
 .st-key-topbar [data-testid="stRadioOption"]:has(input:checked) {
-    background: linear-gradient(100deg, #86101a, var(--red-bright));
-    border-color: var(--gold); box-shadow: 0 4px 14px rgba(163,18,28,.5);
+    background: linear-gradient(100deg, var(--red-deep), var(--red-bright));
+    border-color: var(--gold); box-shadow: 0 4px 14px rgba(var(--red-rgb),.5);
 }
 .st-key-topbar [data-testid="stRadioOption"]:has(input:checked) p { color: #fff !important; }
 
 /* déconnexion */
 .st-key-logout_btn button {
     width: 100%; min-height: 2.6rem; background: rgba(0,0,0,.45); color: var(--txt);
-    border: 1px solid rgba(240,207,138,.7); border-radius: 8px; font-weight: 700;
+    border: 1px solid rgba(var(--gold-rgb),.7); border-radius: 8px; font-weight: 700;
 }
-.st-key-logout_btn button:hover { border-color: var(--gold); background: rgba(163,18,28,.45); color: #fff; }
+.st-key-logout_btn button:hover { border-color: var(--gold); background: rgba(var(--red-rgb),.45); color: #fff; }
 </style>
 """
 
@@ -143,7 +146,7 @@ def render_navbar(user: dict, role: str, pages: list[str]) -> str:
     with st.container(key="topbar"):
         c_marque, c_menu, c_langue, c_user, c_sortir = st.columns([2.3, 5, 1.7, 2.2, 1.8], vertical_alignment="center")
         c_marque.markdown(
-            f'<div class="nav-brand"><div class="nav-seal">侍</div>'
+            f'<div class="nav-brand"><div class="nav-seal">{html.escape(seal_for(user))}</div>'
             f'<div class="nav-title">{html.escape(t("app_name"))}</div></div>', unsafe_allow_html=True)
         with c_menu:
             page = st.radio(

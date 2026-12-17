@@ -343,7 +343,7 @@ def _countdown(code: str, user_id: int, etat: tuple) -> None:
         st.rerun()
     restant = max(1, math.ceil(rooms.countdown_left(room)))
     st.markdown(f'<div style="text-align:center;font-size:7rem;font-weight:800;line-height:1.1;'
-                f'color:#F0CF8A">{restant}</div>', unsafe_allow_html=True)
+                f'color:var(--gold,#F0CF8A)">{restant}</div>', unsafe_allow_html=True)
 
 
 def _repondre_room(user: dict, room: dict, q: dict, valeur, mise=None) -> bool:
@@ -596,7 +596,7 @@ def _solo_countdown(jusqua: float) -> None:
     if restant <= 0:
         st.rerun()
     st.markdown(f'<div style="text-align:center;font-size:7rem;font-weight:800;line-height:1.1;'
-                f'color:#F0CF8A">{max(1, math.ceil(restant))}</div>', unsafe_allow_html=True)
+                f'color:var(--gold,#F0CF8A)">{max(1, math.ceil(restant))}</div>', unsafe_allow_html=True)
 
 
 def _play_solo(user: dict) -> None:

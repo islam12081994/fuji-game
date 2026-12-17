@@ -53,6 +53,8 @@ def init_db():
         cursor.execute("ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'user'")
     if "avatar" not in colonnes:             # avatar du joueur (voir avatar.py) ; NULL = avatar par défaut
         cursor.execute("ALTER TABLE users ADD COLUMN avatar TEXT")
+    if "theme" not in colonnes:              # thème du site (voir themes.py) : "ninja:nuit" ; NULL = thème classique
+        cursor.execute("ALTER TABLE users ADD COLUMN theme TEXT")
     conn.commit()
     _creer_admin_depuis_env(conn)
     conn.close()
@@ -138,7 +140,7 @@ def get_user_id(username: str):
 # Avatars (le dessin/affichage est dans avatar.py ; ici seulement l'enregistrement)
 # --------------------------------------------------------------------------- #
 AVATAR_MAX_CHARS = 100_000            # une photo 128 x 128 en JPEG fait ~10 000 caractères en base64
-_AVATAR_RE = re.compile(r"^(preset:[a-z]{1,20}|data:image/jpeg;base64,[A-Za-z0-9+/=]+)$")
+_AVATAR_RE = re.compile(r"^(preset:[a-z0-9_]{1,30}|data:image/jpeg;base64,[A-Za-z0-9+/=]+)$")
 
 
 def get_avatar(username: str):
@@ -171,6 +173,29 @@ def set_avatar(username: str, avatar) -> tuple[bool, str]:
     if cur.rowcount == 0:
         return False, "Utilisateur introuvable."
     return True, "Avatar enregistré."
+
+
+# --------------------------------------------------------------------------- #
+# Thème du site
+# --------------------------------------------------------------------------- #
+_THEME_RE = re.compile(r"^[a-z]{1,20}:(classique|nuit|eclat)$")
+
+
+def get_theme(username: str):
+    """Thème enregistré (\"ninja:nuit\") ou None (thème classique)."""
+    with closing(sqlite3.connect(DB_PATH)) as conn:
+        row = conn.execute("SELECT theme FROM users WHERE username = ?", (username,)).fetchone()
+    return row[0] if row and row[0] and _THEME_RE.match(row[0]) else None
+
+
+def set_theme(username: str, theme) -> tuple[bool, str]:
+    """Enregistre le thème (None = revenir au thème classique). La valeur est vérifiée avant d'être écrite."""
+    if theme is not None and (not isinstance(theme, str) or not _THEME_RE.match(theme)):
+        return False, "Thème invalide."
+    with closing(sqlite3.connect(DB_PATH)) as conn:
+        cur = conn.execute("UPDATE users SET theme = ? WHERE username = ?", (theme, username))
+        conn.commit()
+    return (True, "Thème enregistré.") if cur.rowcount else (False, "Utilisateur introuvable.")
 
 
 # --------------------------------------------------------------------------- #

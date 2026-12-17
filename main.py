@@ -21,6 +21,7 @@ st.set_page_config(page_title="Quiz de culture générale", page_icon="🏯", la
 from authentifications import ROLE_ADMIN, get_user_role      # noqa: E402
 from espaces import admin_space, profile_space               # noqa: E402
 from interface_auth import require_auth                      # noqa: E402
+from themes import apply_theme, slot_for_page                               # noqa: E402
 from navbar import render_navbar                             # noqa: E402
 from user.dashboard import handle_join_link, restore_room, user_dashboard      # noqa: E402
 from user.game import play                                   # noqa: E402
@@ -50,6 +51,7 @@ pages = ["dashboard", "profile"]
 if role == ROLE_ADMIN:
     pages.append("admin")
 page = render_navbar(user, role, pages)
+apply_theme(user, slot=slot_for_page(page))   # couleurs + fond du thème (dashboard / room / game) ; pas de thème sur la connexion
 
 if page == "admin":
     admin_space(user)

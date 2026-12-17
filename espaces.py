@@ -10,6 +10,7 @@ import streamlit as st
 
 from avatar import avatar_picker
 from i18n import t, tm
+from themes import theme_picker
 
 from authentifications import (
     MIN_PASSWORD,
@@ -49,6 +50,8 @@ def profile_space(user: dict, titre: bool = True) -> None:
         st.title("Mon profil")
     role = get_user_role(user["username"]) or "user"
     avatar_picker(user)
+    st.divider()
+    theme_picker(user)
     st.divider()
     st.subheader("Informations")
     st.write(f"**Nom d'utilisateur :** {user['username']}")

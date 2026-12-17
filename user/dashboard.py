@@ -30,39 +30,34 @@ CSS = """
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&display=swap');
 
-/* Fond de la page */
-.stApp {
-    background: radial-gradient(circle at 20% 0%, #3a0a10 0%, #14090b 55%);
-}
-
 /* Titres */
-h1, h2, h3 { font-family: 'Cinzel', serif; color: #f0cf8a !important; letter-spacing: .02em; }
+h1, h2, h3 { font-family: 'Cinzel', serif; color: var(--gold) !important; letter-spacing: .02em; }
 
 /* Bannière d'accueil */
 .hero {
     padding: 1.6rem 2rem; margin-bottom: 1.5rem; border-radius: 16px;
-    border: 1px solid rgba(201,160,99,.4);
-    background: linear-gradient(120deg, rgba(163,18,28,.45), rgba(0,0,0,.35));
+    border: 1px solid rgba(var(--gold2-rgb),.4);
+    background: linear-gradient(120deg, rgba(var(--red-rgb),.45), rgba(0,0,0,.35));
     box-shadow: 0 10px 30px rgba(0,0,0,.35);
 }
 .hero h1 { margin: 0; font-size: 2.2rem; }
-.hero p  { margin: .3rem 0 0; color: #fff6e0; opacity: 1; font-size: 1.1rem; }
+.hero p  { margin: .3rem 0 0; color: var(--txt); opacity: 1; font-size: 1.1rem; }
 
 /* Cartes (rooms, questions, formulaires) */
 div[data-testid="stVerticalBlockBorderWrapper"] {
     background: rgba(0,0,0,.28);
-    border: 1px solid rgba(201,160,99,.3) !important;
+    border: 1px solid rgba(var(--gold2-rgb),.3) !important;
     border-radius: 12px;
 }
 div[data-testid="stForm"] {
     background: rgba(0,0,0,.25);
-    border: 1px solid rgba(201,160,99,.3);
+    border: 1px solid rgba(var(--gold2-rgb),.3);
     border-radius: 14px;
 }
 
 /* Statistiques */
 div[data-testid="stMetric"] {
-    background: rgba(0,0,0,.3); border: 1px solid rgba(201,160,99,.3);
+    background: rgba(0,0,0,.3); border: 1px solid rgba(var(--gold2-rgb),.3);
     border-radius: 12px; padding: .8rem 1rem;
 }
 
@@ -70,16 +65,16 @@ div[data-testid="stMetric"] {
 .st-key-btn_create button, .st-key-btn_play button {
     min-height: 9rem;
     border-radius: 16px;
-    border: 2px solid #a3121c;
-    background: linear-gradient(160deg, rgba(0,0,0,.55), rgba(70,0,10,.6));
-    color: #fff6e0;
+    border: 2px solid var(--red);
+    background: linear-gradient(160deg, rgba(0,0,0,.55), rgba(var(--red-dark-rgb),.6));
+    color: var(--txt);
     box-shadow: 0 8px 24px rgba(0,0,0,.35);
     transition: transform .12s ease, border-color .12s ease, box-shadow .12s ease;
 }
 .st-key-btn_create button p, .st-key-btn_play button p { font-size: 1.7rem; font-weight: 700; }
 .st-key-btn_create button:hover, .st-key-btn_play button:hover {
-    border-color: #c9a063; color: #fff; transform: translateY(-3px);
-    box-shadow: 0 14px 30px rgba(163,18,28,.45);
+    border-color: var(--gold2); color: #fff; transform: translateY(-3px);
+    box-shadow: 0 14px 30px rgba(var(--red-rgb),.45);
 }
 
 /* Les 3 boutons de l'étape « questions » */
@@ -93,8 +88,8 @@ div[data-testid="stMetric"] {
 /* Code de la room, en grand */
 .room-code {
     text-align: center; font-size: 3rem; font-weight: 800; letter-spacing: .4em;
-    padding: .6rem 0 .6rem .4em; border: 2px dashed #c9a063; border-radius: 12px;
-    color: #f0cf8a; background: rgba(0,0,0,.35);
+    padding: .6rem 0 .6rem .4em; border: 2px dashed var(--gold2); border-radius: 12px;
+    color: var(--gold); background: rgba(0,0,0,.35);
 }
 </style>
 """

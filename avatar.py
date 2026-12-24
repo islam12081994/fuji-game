@@ -9,7 +9,7 @@ Sans choix, le joueur a un avatar par défaut (son initiale sur un fond coloré)
 
 Un avatar est enregistré dans la base (colonne `avatar` de la table users) sous la forme :
     None                      -> avatar par défaut
-    "preset:ninja"            -> avatar prêt à l'emploi (voir PRESETS)
+    "preset:brain_1"          -> avatar prêt à l'emploi (voir PRESETS)
     "data:image/jpeg;base64,..." -> photo du joueur, recadrée en carré 128 x 128 et ré-encodée en JPEG
 """
 import base64
@@ -26,26 +26,29 @@ from i18n import t
 from themes import avatar_presets, theme_avatar_ids, ui_text
 
 # id : (emoji, couleur 1, couleur 2)
-PRESETS = {
-    "ninja": ("🥷", "#27406b", "#0b1020"),
-    "samourai": ("⚔️", "#8a1a1a", "#2a0508"),
-    "oni": ("👹", "#b3172a", "#3a0509"),
-    "renard": ("🦊", "#e8590c", "#7a2a05"),
-    "dragon": ("🐉", "#0e8a5a", "#064030"),
-    "sakura": ("🌸", "#d6478a", "#6a1e45"),
-    "torii": ("⛩️", "#c0392b", "#5a140d"),
-    "tigre": ("🐯", "#e8a317", "#6a4308"),
-    "loup": ("🐺", "#5b6b7b", "#1f2933"),
-    "hibou": ("🦉", "#7a4aa0", "#2f1a45"),
-    "panda": ("🐼", "#2e8b57", "#10361f"),
-    "aigle": ("🦅", "#237898", "#0b3447"),
-    "lune": ("🌙", "#3d4a9a", "#161c45"),
-    "etoile": ("⭐", "#c9a063", "#5a4119"),
-}
+PRESETS = {}          # rempli plus bas : avatars de Brain et des pays
 
 # avatars des thèmes (4 par pays, d'après le PDF) : « japon_1 »... Ils sont ajoutés aux avatars d'origine.
 _THEME_AVATARS = avatar_presets()
 PRESETS.update(_THEME_AVATARS)
+
+# avatars de base de Brain (laboratoire) : proposés à tout le monde, après ceux du thème choisi.
+_BRAIN_BASE = {
+    "atome": ("⚛️", "#0e8a5a", "#064030"),
+    "fiole": ("🧪", "#39a85a", "#0f3d1f"),
+    "microscope": ("🔬", "#5b3fa8", "#1a1240"),
+    "ampoule": ("💡", "#e8a317", "#6a4308"),
+    "engrenage": ("⚙️", "#5b6b7b", "#1f2933"),
+    "fusee": ("🚀", "#237898", "#0b3447"),
+}
+PRESETS.update(_BRAIN_BASE)
+
+# anciens avatars japonais de base (supprimés) -> avatar de Brain affiché à la place ; la base de données n'est pas modifiée
+_LEGACY = {
+    "ninja": "brain_1", "samourai": "brain_3", "oni": "brain_4", "renard": "fiole", "dragon": "atome",
+    "sakura": "ampoule", "torii": "engrenage", "tigre": "fusee", "loup": "microscope", "hibou": "brain_2",
+    "panda": "fiole", "aigle": "fusee", "lune": "atome", "etoile": "ampoule",
+}
 
 MAX_BYTES = 2 * 1024 * 1024          # taille maximale du fichier envoyé
 MAX_PIXELS = 25_000_000              # protège contre les images géantes
@@ -63,8 +66,8 @@ def avatar_html(avatar, nom: str = "", taille: int = 40) -> str:
             f"border:2px solid var(--gold,#F0CF8A);box-sizing:border-box;")
     if isinstance(avatar, str) and PHOTO_RE.match(avatar):
         return f'<img src="{avatar}" alt="" style="{base}object-fit:cover;display:block">'
-    if isinstance(avatar, str) and avatar.startswith("preset:") and avatar[7:] in PRESETS:
-        emoji, c1, c2 = PRESETS[avatar[7:]]
+    if isinstance(avatar, str) and avatar.startswith("preset:") and _LEGACY.get(avatar[7:], avatar[7:]) in PRESETS:
+        emoji, c1, c2 = PRESETS[_LEGACY.get(avatar[7:], avatar[7:])]
         return (f'<div style="{base}display:flex;align-items:center;justify-content:center;'
                 f'background:linear-gradient(135deg,{c1},{c2});font-size:{int(taille * 0.52)}px;line-height:1">'
                 f'{emoji}</div>')
@@ -126,8 +129,8 @@ def avatar_picker(user: dict) -> None:
     ids_theme = [p for p in theme_avatar_ids(user) if p in PRESETS]      # les avatars du thème choisi, en premier
     if ids_theme:
         st.caption(ui_text("avatars_first"))
-    # avatars d'origine + avatars du thème choisi (les avatars des autres pays ne sont pas listés : trop nombreux)
-    ids = ids_theme + [p for p in PRESETS if p not in ids_theme and p not in _THEME_AVATARS]
+    # avatars du thème choisi (par défaut : le laboratoire) + avatars de base de Brain
+    ids = ids_theme + [p for p in _BRAIN_BASE if p not in ids_theme]
     par_ligne = 7
     for debut in range(0, len(ids), par_ligne):
         colonnes = st.columns(par_ligne)

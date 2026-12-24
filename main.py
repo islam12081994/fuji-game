@@ -16,7 +16,7 @@ import streamlit as st
 
 # Doit être le tout premier appel Streamlit. "wide" donne plus de place aux tableaux de l'admin ;
 # la page de connexion reste centrée grâce à son propre CSS.
-st.set_page_config(page_title="Quiz de culture générale", page_icon="🏯", layout="wide")
+st.set_page_config(page_title="Brain", page_icon="🧠", layout="wide")
 
 from authentifications import ROLE_ADMIN, get_user_role      # noqa: E402
 from espaces import admin_space, profile_space               # noqa: E402

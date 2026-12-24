@@ -104,6 +104,9 @@ COUNTRIES = {
                      avatars=[("🏴‍☠️", "Pirate"), ("🗡️", "Corsaire"), ("⚓", "Capitaine"), ("🦜", "Perroquet de bord")]),
     "polynesie": dict(nom=("Polynésie", "Polynesia", "بولينيزيا"), flag="🌺",
                       avatars=[("🗡️", "Guerrier polynésien"), ("🦈", "Requin gardien"), ("🗿", "Tiki gardien"), ("🐢", "Tortue de mer")]),
+    # ---- Brain : le laboratoire du savant fou (thème de l'application Brain)
+    "brain": dict(nom=("Laboratoire Brain", "Brain Lab", "مختبر برين"), flag="🧠",
+                  avatars=[("🧑‍🔬", "Professeur fou"), ("🧠", "Cerveau"), ("🤖", "Assistant robot"), ("⚡", "Éclair")]),
 }
 
 
@@ -165,6 +168,8 @@ THEMES = {
     "curupira": _t("bresil", "Curupira", "Curupira", "كوروبيرا", "folklore", "#0a2a12", "#b6e36a", "#c8452d"),
     "pirates": _t("caraibes", "Pirates", "Pirates", "القراصنة", "guerrier", "#0b1c2c", "#e9d8a6", "#9b2226"),
     "polynesien": _t("polynesie", "Guerrier des îles", "Island Warrior", "محارب الجزر", "guerrier", "#06242a", "#f2d4a0", "#1aa6b0"),
+    # ---- Brain
+    "brain": _t("brain", "Savant fou", "Mad Scientist", "العالم المجنون", "science", "#0e1a1c", "#9cf06b", "#7c3aed"),
 }
 
 
@@ -245,20 +250,23 @@ def avatar_presets() -> dict:
 
 
 def theme_avatar_ids(user: dict) -> list:
-    """Avatars du pays du thème choisi (affichés en premier dans « Mon avatar »). Vide si aucun thème."""
+    """Avatars du pays du thème choisi (affichés en premier dans « Mon avatar »). Sans thème choisi : ceux du laboratoire Brain."""
     load_user_theme(user)
     tid, _ = get_choice()
     if tid is None:
-        return []
+        tid = DEFAULT_THEME                      # thème standard : les avatars du laboratoire
     pays = THEMES[tid]["pays"]
     return [f"{pays}_{i}" for i in range(1, len(COUNTRIES[pays]["avatars"]) + 1)]
 
 
 def seal_for(user: dict) -> str:
-    """Sceau de la barre de navigation : « 侍 » sans thème (ou thème samouraï), sinon le 1er avatar du pays."""
+    """Sceau de la barre de navigation : « 🧠 » pour le thème standard (Brain), « 侍 » pour le thème samouraï,
+    sinon le 1er avatar du pays."""
     load_user_theme(user)
     tid, _ = get_choice()
-    if tid is None or tid == "samourai":
+    if tid is None or tid == DEFAULT_THEME:
+        return "🧠"
+    if tid == "samourai":
         return "侍"
     return COUNTRIES[THEMES[tid]["pays"]]["avatars"][0][0]
 
@@ -274,6 +282,7 @@ def background_path(theme_id: str, slot: str):
     return None
 
 
+DEFAULT_THEME = "brain"        # thème standard de l'application (laboratoire du savant fou)
 MAX_BG_WIDTH = 1280          # largeur maximale de l'image envoyée au navigateur
 MAX_BG_BYTES = 400 * 1024    # au-delà, l'image est réduite automatiquement
 
@@ -301,6 +310,23 @@ def _light_image(p: Path) -> tuple:
     return data, mime
 
 
+def _background_css(p) -> str:
+    """CSS du fond d'écran (image sombre par-dessus pour garder le texte lisible) ; chaîne vide s'il n'y a pas d'image."""
+    if p is None:
+        return ""
+    data, mime = _light_image(p)
+    uri = f"data:{mime};base64," + base64.b64encode(data).decode()
+    # Le fond est dessiné sur un calque fixe de la taille de la FENÊTRE (et non sur .stApp : sur une page longue,
+    # .stApp est plus haut que l'écran et l'image devenait énorme et décentrée).
+    return (".stApp{isolation:isolate;}"
+            ".stApp::before{content:'';position:fixed;top:0;left:0;width:100vw;height:100vh;height:100dvh;"
+            "z-index:-1;pointer-events:none;"
+            f"background:linear-gradient(rgba(0,0,0,.55),rgba(0,0,0,.70)),url({uri}) center center/cover no-repeat,var(--bg2);}}"
+            # fenêtre plus haute que 16:9 (écran étroit, téléphone) : toute la largeur de l'image, sans l'agrandir
+            "@media (max-aspect-ratio: 16/9){.stApp::before{background-size:100% 100%,100% auto,auto;"
+            "background-position:0 0,center center,0 0;}}")
+
+
 @st.cache_data(show_spinner=False)
 def _theme_css(theme_id: str, variant: str, slot: str, mtime: float) -> str:
     """CSS du thème : redéfinit les variables de couleurs de navbar.py (donc tout le site change) + image de fond."""
@@ -312,19 +338,7 @@ def _theme_css(theme_id: str, variant: str, slot: str, mtime: float) -> str:
                  f"--gold-rgb:{_triplet(c['gold'])};--gold2-rgb:{_triplet(c['gold2'])};"
                  f"--red-dark-rgb:{_triplet(c['red_dark'])};--bar1:{c['bar_from']};--bar2:{c['bar_to']};")
     css = f":root{{{variables}}}"
-    p = background_path(theme_id, slot)
-    if p is not None:                           # image sombre par-dessus pour garder le texte lisible
-        data, mime = _light_image(p)
-        uri = f"data:{mime};base64," + base64.b64encode(data).decode()
-        # Le fond est dessiné sur un calque fixe de la taille de la FENÊTRE (et non sur .stApp : sur une page longue,
-        # .stApp est plus haut que l'écran et l'image devenait énorme et décentrée).
-        css += (".stApp{isolation:isolate;}"
-                ".stApp::before{content:'';position:fixed;top:0;left:0;width:100vw;height:100vh;height:100dvh;"
-                "z-index:-1;pointer-events:none;"
-                f"background:linear-gradient(rgba(0,0,0,.55),rgba(0,0,0,.70)),url({uri}) center center/cover no-repeat,var(--bg2);}}"
-                # fenêtre plus haute que 16:9 (écran étroit, téléphone) : on affiche toute la largeur de l'image, sans l'agrandir
-                "@media (max-aspect-ratio: 16/9){.stApp::before{background-size:100% 100%,100% auto,auto;"
-                "background-position:0 0,center center,0 0;}}")
+    css += _background_css(background_path(theme_id, slot))
     return f"<style>{css}</style>"
 
 
@@ -353,12 +367,13 @@ def get_choice() -> tuple:
 
 
 def apply_theme(user: dict | None = None, slot: str = "dashboard") -> None:
-    """Applique les couleurs et le fond du thème choisi (rien si aucun thème). À appeler après render_navbar()."""
+    """Applique les couleurs et le fond du thème choisi. Sans thème choisi, c'est le thème standard de Brain (le laboratoire).
+    À appeler après render_navbar()."""
     if user is not None:
         load_user_theme(user)
     tid, var = get_choice()
     if tid is None:
-        return
+        tid, var = DEFAULT_THEME, DEFAULT_VARIANT
     p = background_path(tid, slot)
     st.markdown(_theme_css(tid, var, slot, p.stat().st_mtime if p else 0.0), unsafe_allow_html=True)
 
@@ -367,24 +382,24 @@ def apply_theme(user: dict | None = None, slot: str = "dashboard") -> None:
 # Écran de choix (page « Mon profil ») et textes
 # --------------------------------------------------------------------------- #
 UI = {
-    "fr": dict(title="Thème du site", none="Classique (japonais rouge et or)", country="Pays", theme="Thème",
+    "fr": dict(title="Thème du site", none="Standard (laboratoire Brain)", country="Pays", theme="Thème",
                variant="Couleurs", apply="Appliquer le thème", applied="Thème enregistré : {name}.",
                avatars_first="Les avatars de ton thème sont affichés en premier.",
                avatars_pick="Avatars de ce pays (clique pour en prendre un)", avatar_saved="Avatar enregistré : {name}.",
                variants=dict(classique="Classique", nuit="Nuit", eclat="Éclat"),
-               types=dict(guerrier="Guerrier", animal="Animal", folklore="Folklore")),
-    "en": dict(title="Site theme", none="Classic (Japanese red & gold)", country="Country", theme="Theme",
+               types=dict(guerrier="Guerrier", animal="Animal", folklore="Folklore", science="Science")),
+    "en": dict(title="Site theme", none="Standard (Brain lab)", country="Country", theme="Theme",
                variant="Colors", apply="Apply theme", applied="Theme saved: {name}.",
                avatars_first="The avatars of your theme are shown first.",
                avatars_pick="Avatars of this country (click to pick one)", avatar_saved="Avatar saved: {name}.",
                variants=dict(classique="Classic", nuit="Night", eclat="Bright"),
-               types=dict(guerrier="Warrior", animal="Animal", folklore="Folklore")),
-    "ar": dict(title="سمة الموقع", none="كلاسيكي (ياباني أحمر وذهبي)", country="البلد", theme="السمة",
+               types=dict(guerrier="Warrior", animal="Animal", folklore="Folklore", science="Science")),
+    "ar": dict(title="سمة الموقع", none="القياسي (مختبر برين)", country="البلد", theme="السمة",
                variant="الألوان", apply="تطبيق السمة", applied="تم حفظ السمة: {name}.",
                avatars_first="صور سمتك الرمزية تظهر أولًا.",
                avatars_pick="الصور الرمزية لهذا البلد (اضغط لاختيار واحدة)", avatar_saved="تم حفظ الصورة الرمزية: {name}.",
                variants=dict(classique="كلاسيكي", nuit="ليلي", eclat="لامع"),
-               types=dict(guerrier="محارب", animal="حيوان", folklore="فولكلور")),
+               types=dict(guerrier="محارب", animal="حيوان", folklore="فولكلور", science="علم")),
 }
 
 
@@ -404,8 +419,8 @@ def theme_picker(user: dict) -> None:
         (st.success if flash[0] else st.error)(flash[1])
 
     tid, var = get_choice()
-    pays_actuel = THEMES[tid]["pays"] if tid else None
-    options = [None] + list(COUNTRIES)
+    pays_actuel = THEMES[tid]["pays"] if tid and tid != DEFAULT_THEME else None     # Brain = le thème standard
+    options = [None] + [c for c in COUNTRIES if c != DEFAULT_THEME]
     pays = st.selectbox(ui["country"], options, index=options.index(pays_actuel),
                         format_func=lambda p: ui["none"] if p is None else f"{COUNTRIES[p]['flag']} {COUNTRIES[p]['nom'][li]}",
                         key="theme_pick_country")

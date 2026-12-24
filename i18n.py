@@ -34,11 +34,11 @@ TEXTES = {
         "solo_game": "Bonne partie en solo, {name} !",
         "room_game": "Room « {name} » - {players} joueurs, {questions} questions.",
 
-        "welcome": "🏯 Bienvenue, {name}",
+        "welcome": "🧠 Bienvenue sur Brain, {name}",
         "tagline": "Défie tes amis dans un quiz de culture générale.",
         "metric_rooms": "Rooms disponibles",
         "metric_players": "Joueurs en attente",
-        "btn_create": "🏯  Créer une room",
+        "btn_create": "🧠  Créer une room",
         "btn_play": "⚔️  Jouer",
         "desc_create": "Choisis tes questions (à la main ou par IA) et invite tes amis.",
         "desc_play": "Joue en solo ou rejoins une room avec un code.",
@@ -136,14 +136,14 @@ TEXTES = {
         "quit_game": "Quitter la partie",
 
         # --- barre latérale
-        "app_name": "Quiz de culture générale",
+        "app_name": "Brain",
         "role_admin": "administrateur",
         "role_user": "utilisateur",
         "logout": "Se déconnecter",
 
         # --- connexion / inscription
-        "auth_welcome_title": "BIENVENUE à fuji",
-        "auth_welcome_sub": "Partagez votre culture avec nous!! 📖",
+        "auth_welcome_title": "Bienvenue sur Brain",
+        "auth_welcome_sub": "Accédez à votre compte",
         "auth_username": "Nom d'utilisateur",
         "auth_password": "Mot de passe",
         "auth_remember": "Se souvenir de moi",
@@ -439,11 +439,11 @@ TEXTES = {
         "solo_game": "Enjoy your solo game, {name}!",
         "room_game": "Room “{name}” - {players} players, {questions} questions.",
 
-        "welcome": "🏯 Welcome, {name}",
+        "welcome": "🧠 Welcome to Brain, {name}",
         "tagline": "Challenge your friends in a general knowledge quiz.",
         "metric_rooms": "Available rooms",
         "metric_players": "Players waiting",
-        "btn_create": "🏯  Create a room",
+        "btn_create": "🧠  Create a room",
         "btn_play": "⚔️  Play",
         "desc_create": "Pick your questions (by hand or with AI) and invite your friends.",
         "desc_play": "Play solo or join a room with a code.",
@@ -541,14 +541,14 @@ TEXTES = {
         "quit_game": "Quit the game",
 
         # --- sidebar
-        "app_name": "General Knowledge Quiz",
+        "app_name": "Brain",
         "role_admin": "administrator",
         "role_user": "user",
         "logout": "Log out",
 
         # --- login / sign up
-        "auth_welcome_title": "WELCOME to fuji",
-        "auth_welcome_sub": "Share your knowledge with us!! 📖",
+        "auth_welcome_title": "Welcome to Brain",
+        "auth_welcome_sub": "Access your account",
         "auth_username": "Username",
         "auth_password": "Password",
         "auth_remember": "Remember me",
@@ -844,11 +844,11 @@ TEXTES = {
         "solo_game": "لعبة ممتعة يا {name}!",
         "room_game": "الغرفة «{name}» - {players} لاعبين، {questions} أسئلة.",
 
-        "welcome": "🏯 مرحبًا، {name}",
+        "welcome": "🧠 مرحبًا بك في Brain، {name}",
         "tagline": "تحدَّ أصدقاءك في مسابقة ثقافة عامة.",
         "metric_rooms": "الغرف المتاحة",
         "metric_players": "لاعبون في الانتظار",
-        "btn_create": "🏯  إنشاء غرفة",
+        "btn_create": "🧠  إنشاء غرفة",
         "btn_play": "⚔️  العب",
         "desc_create": "اختر أسئلتك (يدويًا أو بالذكاء الاصطناعي) وادعُ أصدقاءك.",
         "desc_play": "العب بمفردك أو انضم إلى غرفة بواسطة رمز.",
@@ -946,14 +946,14 @@ TEXTES = {
         "quit_game": "مغادرة اللعبة",
 
         # --- الشريط الجانبي
-        "app_name": "مسابقة الثقافة العامة",
+        "app_name": "Brain",
         "role_admin": "مشرف",
         "role_user": "مستخدم",
         "logout": "تسجيل الخروج",
 
         # --- تسجيل الدخول / إنشاء حساب
-        "auth_welcome_title": "أهلًا بك في فوجي",
-        "auth_welcome_sub": "شاركنا ثقافتك!! 📖",
+        "auth_welcome_title": "أهلًا بك في Brain",
+        "auth_welcome_sub": "ادخل إلى حسابك",
         "auth_username": "اسم المستخدم",
         "auth_password": "كلمة المرور",
         "auth_remember": "تذكّرني",

@@ -1285,7 +1285,7 @@ def ia_language() -> str:
 
 def apply_direction() -> None:
     """Arabe : affichage de droite à gauche (le panneau de connexion et le code de room restent normaux)."""
-    if get_lang() == "ar":
+    if get_lang() in ("ar", "he", "fa", "ur", "ps"):
         st.markdown(
             "<style>.stApp { direction: rtl; } "
             ".room-code, .st-key-auth_card, .st-key-lang_bar { direction: ltr; }</style>",
@@ -1313,3 +1313,8 @@ def language_selector(where: str = "sidebar", key: str = "lang_widget", compact:
         label_visibility="collapsed" if compact else "visible",
     )
     apply_direction()
+
+# Menu : page des quêtes (xp.py)
+TEXTES["fr"]["nav_quests"] = "Quêtes"
+TEXTES["en"]["nav_quests"] = "Quests"
+TEXTES["ar"]["nav_quests"] = "المهام"

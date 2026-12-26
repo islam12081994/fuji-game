@@ -24,9 +24,11 @@ Points : le pourcentage / 100 (par exemple 85 % = 0,85 point). Score final = som
 import html
 import math
 import time
+import uuid
 
 import streamlit as st
 
+import xp
 from loader import show_gif
 from i18n import LANGUES, get_lang, ia_language, t, tm
 from user import grading, room_i18n, rooms
@@ -190,6 +192,7 @@ def _play_room(user: dict, room: dict) -> None:
 
     # partie terminée : résultats, classement détaillé (et correction de l'hôte)
     if room["status"] == rooms.FINISHED:
+        xp.record(user["username"], f"room:{room['id']}", rooms.get_answers(room["id"], user["id"]))
         _final_live(room["id"], user["id"], wm)
         st.divider()
         _classement(room["id"], len(questions), user["id"], True, wm)
@@ -634,6 +637,7 @@ def _play_solo(user: dict) -> None:
 
     # 2) plus de question : écran de fin
     if en_attente is None:
+        xp.record(user["username"], "solo:" + solo.setdefault("xp_id", uuid.uuid4().hex), answers)
         if wm:
             st.success(t("g_finished"))
             st.subheader(t("g_your_points", points=_fmt(points)))
